@@ -2,7 +2,7 @@
 
 A browser-based JavaScript obfuscator and AST inspector. The entire
 transformation engine is written in Rust, compiled to WebAssembly, and runs
-client-side with no backend — your code never leaves your browser.
+client-side with no backend (your code never leaves your browser.)
 
 ## How it works
 
