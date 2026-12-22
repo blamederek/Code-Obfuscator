@@ -2,25 +2,88 @@
 
 A browser-based JavaScript obfuscator and AST inspector. The entire
 transformation engine is written in Rust, compiled to WebAssembly, and runs
-client-side with no backend.
+client-side with no backend — your code never leaves your browser.
 
-## Status
+## How it works
 
-Feature-complete for v1: lexer, parser, AST, code generator, all five
-obfuscation passes, the WebAssembly bridge, and the frontend workbench are
-implemented and tested. The Rust side is verified by 36 automated tests,
-including end-to-end semantic-equivalence tests that execute both the
-original and obfuscated code in Node.js and assert identical output across
-every preset and every pass combination.
+**Using it:** paste or type JavaScript into the left-hand editor, tick
+whichever of the five obfuscation passes you want, and the right-hand pane
+shows the obfuscated result, an AST diff, and an execution-output tab that
+actually runs both versions and confirms they behave identically. Copy the
+obfuscated code out and use it in place of your original source.
 
-The actual `.wasm` binary has not been built in this environment (see
-"Building the WebAssembly bridge" below for why, and the exact commands to
-produce it on your own machine).
+**Under the hood**, a single pipeline runs entirely inside your browser:
+
+```
+your JavaScript
+      |
+      v
+   Lexer           breaks the source into tokens (keywords, numbers,
+      |            strings, symbols)
+      v
+   Parser          builds an AST, a tree describing the code's structure
+      |
+      v
+Obfuscation passes rewrite the AST: rename identifiers, hide strings behind
+      |            a decoder, disguise numbers as arithmetic, inject fake
+      |            branches, scramble control flow into a dispatcher
+      v
+Code generator     turns the transformed AST back into real JavaScript text
+      |
+      v
+obfuscated JavaScript
+```
+
+All of this logic is written once, in Rust, compiled to a WebAssembly
+binary, and called directly from the page's TypeScript — there is no
+server involved at any point.
+
+**Important limitation:** the parser only understands a deliberately
+restricted subset of JavaScript (see below). It does not yet handle member
+access (`.length`, `.map()`), arrays, objects, classes, arrow functions, or
+`import`/`export`. Pasting in a typical file from a real, existing project
+will likely fail to parse rather than silently obfuscate it. This is a
+fully working, tested prototype of the technique end to end — not yet a
+general drop-in tool for arbitrary production code.
+
+## Getting started
+
+**Prerequisites:**
+- [Rust](https://rustup.rs) — on Windows, the installer will likely also
+  need the **Microsoft C++ Build Tools** (the "Desktop development with
+  C++" workload); it'll prompt you if so. If `cargo build` later fails
+  with `linker 'link.exe' not found`, this is the fix.
+- [Node.js](https://nodejs.org) (includes npm)
+- `wasm-pack` — install with `npm install -g wasm-pack` (the old
+  one-line installer script at rustwasm.github.io is dead; this is the
+  current reliable method)
+
+**Steps, in order, from the repository root:**
+
+```
+rustup target add wasm32-unknown-unknown
+
+cd engine
+cargo build
+cargo test
+wasm-pack build --target web --out-dir ../web/src/wasm
+
+cd ../web
+npm install
+npm run dev
+```
+
+Open the local URL it prints (typically `http://localhost:5173/`). That's
+it — `cargo test` runs 36 automated tests (including ones that actually
+execute original vs. obfuscated code in Node.js and check for identical
+output), and `wasm-pack build` produces the real compiled engine that the
+frontend loads.
 
 ## Architecture
 
-- `engine/` — Rust crate compiled to WebAssembly via `wasm-pack`.
-- `web/` — Vite + TypeScript frontend workbench. Plain TypeScript and
+- `engine/` — the Rust crate above: lexer, parser, AST, code generator,
+  the five passes, and the WebAssembly bridge, compiled via `wasm-pack`.
+- `web/` — the Vite + TypeScript frontend workbench. Plain TypeScript and
   CodeMirror 6, no UI framework.
 
 ## Supported language subset
@@ -48,103 +111,36 @@ injection, then control-flow flattening):
   touched because they are never collected as declarations.
 - **String encoding** (`strings.rs`) — replaces each string literal with a
   call into an injected decoder function, backed by a hex-encoded lookup
-  table. The decoder is emitted as a small raw JavaScript header (using
-  `String.fromCharCode` and array indexing) rather than represented in the
-  AST, since those operations are outside the parsed subset.
+  table.
 - **Constant obfuscation** (`constants.rs`) — replaces integer literals
   with an equivalent arithmetic identity (XOR-mask, offset add/subtract, or
   shift-based), chosen with a seeded deterministic RNG so builds are
   reproducible.
 - **Dead code injection** (`deadcode.rs`) — inserts `if` branches with an
-  opaque-false numeric predicate (e.g. `(a * a) === b` where `b` is
-  constructed to never equal `a * a`) at random positions throughout the
-  AST, including inside nested blocks.
+  opaque-false numeric predicate at random positions throughout the AST.
 - **Control-flow flattening** (`flatten.rs`) — rewrites each function body
   into a `_state` dispatcher driven by a `while` loop and an if/else-if
-  chain (an equivalent of a `switch`, since `switch` is not part of the
-  parsed subset). Top-level `let`/`const`/`var` declarations are hoisted to
-  the top of the function so later cases can still see them; `const` is
-  downgraded to `let` since the pattern requires reassignment outside the
-  original declaration site.
+  chain. Top-level `let`/`const`/`var` declarations are hoisted so later
+  cases can still see them; `const` is downgraded to `let`.
 
 ## Known limitations
 
-- **No member access.** The parsed subset has no `.` operator, so the demo
-  presets avoid `.length`, `.charCodeAt`, etc. The sandbox instead exposes a
-  single bare global function, `print(value)`, for producing observable
-  output — this needs no grammar changes since it is an ordinary function
-  call.
-- **String-decoder and dead-code boilerplate are raw text, not AST nodes.**
-  They are never re-parsed by the engine; they are valid, hand-verified
-  JavaScript emitted directly into the output.
+- **No member access, arrays, objects, or arrow functions** — see "How it
+  works" above.
+- **String-decoder and dead-code boilerplate are raw text, not AST nodes**;
+  they are never re-parsed by the engine, just hand-verified JavaScript
+  emitted directly into the output.
 - **Control-flow flattening only rewrites a function's own top-level
-  statement list**, not recursively into nested blocks, matching the
-  original spec's scope ("sequential statements inside a function").
+  statement list**, not recursively into nested blocks.
 - **Nested function declarations placed inside a flattened branch** change
-  from function-scoped hoisting to block-scoped, a subtle edge case real
-  obfuscators share; it does not affect the bundled presets.
-
-## Building and testing the engine locally
-
-```
-cd engine
-cargo build
-cargo test
-cargo build --release
-cargo run --example demo
-```
-
-`cargo test` runs 36 tests: 13 focused unit tests collocated with the
-passes and metrics modules, lexer/parser tests, codegen round-trip tests
-(including precedence edge cases), and semantic-equivalence tests that
-shell out to `node` to execute both the original and obfuscated versions of
-every preset under every pass combination and diff their output.
-
-## Building the WebAssembly bridge
-
-This was written and verified to compile on the native host target (
-wasm-bindgen's macros do not require the wasm32 target to type-check), but
-actually producing the `.wasm` binary needs the `wasm32-unknown-unknown`
-Rust target, which requires `rustup` and a network fetch this sandbox does
-not have. On your own machine, with internet access:
-
-```
-rustup target add wasm32-unknown-unknown
-cargo install wasm-pack
-cd engine
-wasm-pack build --target web --out-dir ../web/src/wasm
-```
-
-That `--out-dir` places the generated `obfuscator_engine.js`,
-`obfuscator_engine_bg.wasm`, and `obfuscator_engine.d.ts` directly inside
-`web/src/wasm/`, overwriting the placeholder stub that is there now (the
-stub exists only so the frontend type-checks and gives a clear error before
-you've built the real thing).
-
-## Running the frontend
-
-```
-cd web
-npm install
-npm run dev
-```
-
-`npm run build` (`tsc --noEmit && vite build`) produces a static,
-zero-backend bundle in `web/dist/`. The frontend was built and typechecked
-in this environment, and its dev server was smoke-tested serving the app
-successfully, with the placeholder wasm stub in place; once you run the
-`wasm-pack` command above, the engine wiring needs no code changes.
+  from function-scoped hoisting to block-scoped — a subtle edge case real
+  obfuscators share.
 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and pull request to `main`:
-one job builds and tests the Rust engine natively (`cargo build`,
-`cargo test`, `cargo build --release`), and a second job installs and
-builds the frontend (`npm ci && npm run build`). It deliberately does not
-attempt a `wasm-pack` build, since GitHub's hosted runners have full
-internet access and could install the wasm32 target, but keeping CI scoped
-to what this repository's own tests actually verify avoids a CI job that
-depends on wasm-pack's own release infrastructure being up.
+one job builds and tests the Rust engine natively, a second builds the
+frontend.
 
 ## Repository structure
 
@@ -154,56 +150,26 @@ code-obfuscator/
   README.md
   LICENSE
   .gitignore
-  .github/
-    workflows/
-      ci.yml                 builds + tests engine and web on push/PR
+  .github/workflows/ci.yml
   engine/
-    Cargo.toml               crate manifest (cdylib + rlib)
+    Cargo.toml
     src/
-      lib.rs                  module wiring and `parse` entry point
-      token.rs                Token and TokenKind
-      lexer.rs                source text -> token stream
-      ast.rs                  AST node types (Serialize for JSON export)
-      parser.rs               recursive-descent parser
-      codegen.rs               AST -> JS source, precedence-aware
-      error.rs                 Diagnostic (line/column aware)
-      metrics.rs               byte size and Shannon entropy
-      bridge.rs                wasm-bindgen entry point: obfuscate()
-      passes/
-        mod.rs                 PassOptions and the ordered pipeline
-        mangle.rs
-        strings.rs
-        constants.rs
-        deadcode.rs
-        flatten.rs
-        rng.rs                 deterministic xorshift32
-    tests/
-      parser_tests.rs
-      codegen_tests.rs
-      semantic_equivalence.rs  runs node to verify behavioral equivalence
-    examples/
-      demo.rs                  cargo run --example demo
+      lib.rs  token.rs  lexer.rs  ast.rs  parser.rs  codegen.rs
+      error.rs  metrics.rs  bridge.rs
+      passes/  mod.rs  mangle.rs  strings.rs  constants.rs
+               deadcode.rs  flatten.rs  rng.rs
+    tests/    parser_tests.rs  codegen_tests.rs  semantic_equivalence.rs
+    examples/ demo.rs
   web/
-    package.json
-    tsconfig.json
-    vite.config.ts
-    index.html
+    package.json  tsconfig.json  vite.config.ts  index.html
     src/
-      main.ts                   editors, toggles, tabs, pipeline, metrics
-      obfuscator.ts              typed wrapper around the wasm module
-      presets.ts                 the three built-in examples
-      ast-diff.ts                 line-level LCS diff for the AST tab
-      sandbox.ts                  spawns a worker per run, enforces a timeout
-      sandbox-worker.ts            executes code, exposes print()
-      style.css                   dark workbench theme
-      wasm/
-        obfuscator_engine.d.ts     type declarations matching wasm-pack output
-        obfuscator_engine.js       placeholder; replaced by wasm-pack
+      main.ts  obfuscator.ts  presets.ts  ast-diff.ts
+      sandbox.ts  sandbox-worker.ts  style.css
+      wasm/  obfuscator_engine.js  obfuscator_engine_bg.wasm  (and friends)
 ```
 
 ## Publishing
 
-Push this repository to GitHub, then either link to it from your profile
-README or deploy `web/dist/` (after running `wasm-pack build` and
-`npm run build`) to GitHub Pages, Netlify, or Vercel — it is a fully static
-bundle with no backend to host.
+Already pushed to GitHub. To deploy a live, clickable demo: after running
+`wasm-pack build` and `npm run build`, deploy `web/dist/` to GitHub Pages,
+Netlify, or Vercel — it is a fully static bundle with no backend to host.
