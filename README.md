@@ -35,7 +35,7 @@ obfuscated JavaScript
 ```
 
 All of this logic is written once, in Rust, compiled to a WebAssembly
-binary, and called directly from the page's TypeScript — there is no
+binary, and called directly from the page's TypeScript. there is no
 server involved at any point.
 
 **Important limitation:** the parser only understands a deliberately
@@ -43,13 +43,13 @@ restricted subset of JavaScript (see below). It does not yet handle member
 access (`.length`, `.map()`), arrays, objects, classes, arrow functions, or
 `import`/`export`. Pasting in a typical file from a real, existing project
 will likely fail to parse rather than silently obfuscate it. This is a
-fully working, tested prototype of the technique end to end — not yet a
+fully working, tested prototype of the technique end to end, not yet a
 general drop-in tool for arbitrary production code.
 
 ## Getting started
 
 **Prerequisites:**
-- [Rust](https://rustup.rs) — on Windows, the installer will likely also
+- [Rust](https://rustup.rs) — on Windows, the installer will possibly also
   need the **Microsoft C++ Build Tools** (the "Desktop development with
   C++" workload); it'll prompt you if so. If `cargo build` later fails
   with `linker 'link.exe' not found`, this is the fix.
