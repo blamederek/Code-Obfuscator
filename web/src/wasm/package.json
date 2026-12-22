@@ -1,0 +1,21 @@
+{
+  "name": "obfuscator_engine",
+  "type": "module",
+  "description": "Lexer, parser, AST, and obfuscation passes for a JavaScript subset, compiled to WebAssembly",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/USERNAME/code-obfuscator"
+  },
+  "files": [
+    "obfuscator_engine_bg.wasm",
+    "obfuscator_engine.js",
+    "obfuscator_engine.d.ts"
+  ],
+  "main": "obfuscator_engine.js",
+  "types": "obfuscator_engine.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

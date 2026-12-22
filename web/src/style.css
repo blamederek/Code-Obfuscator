@@ -1,0 +1,276 @@
+:root {
+  --bg-app: #0d1117;
+  --bg-panel: #161b22;
+  --bg-raised: #1c222b;
+  --border: #2d2d2d;
+  --text-primary: #c9d1d9;
+  --text-dim: #7d8590;
+  --accent: #58a6ff;
+  --accent-dim: #2d5d8b;
+  --danger: #f85149;
+  --mono: "JetBrains Mono", "Fira Code", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+#app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.brand-mark {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.brand-name {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.brand-sub {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.preset-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-select label {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+select,
+button {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 5px 10px;
+}
+
+select:hover,
+button:hover {
+  border-color: var(--accent-dim);
+}
+
+.workbench {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.pane-left {
+  width: 45%;
+  border-right: 1px solid var(--border);
+}
+
+.pane-right {
+  flex: 1;
+}
+
+.pane-header {
+  padding: 6px 12px;
+  color: var(--text-dim);
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.editor-surface {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.editor-surface .cm-editor {
+  height: 100%;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.editor-surface .cm-editor.cm-focused {
+  outline: none;
+}
+
+.editor-surface .cm-gutters {
+  background: var(--bg-panel);
+  color: var(--text-dim);
+  border-right: 1px solid var(--border);
+}
+
+.editor-surface .cm-scroller {
+  background: var(--bg-app);
+}
+
+.pass-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.pass-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.pass-toggle input {
+  accent-color: var(--accent);
+}
+
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.tab-button {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-dim);
+  padding: 8px 14px;
+}
+
+.tab-button.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent);
+}
+
+.tab-panels {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.tab-panel {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: auto;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.diff-view,
+.execution-view {
+  margin: 0;
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.diff-line-added {
+  color: #3fb950;
+  background: rgba(63, 185, 80, 0.08);
+  display: block;
+}
+
+.diff-line-removed {
+  color: var(--danger);
+  background: rgba(248, 81, 73, 0.08);
+  display: block;
+}
+
+.diff-line-context {
+  color: var(--text-dim);
+  display: block;
+}
+
+.execution-view.diverged {
+  color: var(--danger);
+}
+
+.metrics-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.metric {
+  display: flex;
+  gap: 6px;
+}
+
+.metric-label {
+  color: var(--text-dim);
+}
+
+.metric-value {
+  color: var(--text-primary);
+}
+
+.status {
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+.status.error {
+  color: var(--danger);
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Obfuscator and AST Inspector</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">&#123;&#125;</span>
+          <span class="brand-name">Code Obfuscator</span>
+          <span class="brand-sub">AST Inspector</span>
+        </div>
+        <div class="preset-select">
+          <label for="preset">Preset</label>
+          <select id="preset"></select>
+        </div>
+      </header>
+
+      <main class="workbench">
+        <section class="pane pane-left">
+          <div class="pane-header">
+            <span>source.js</span>
+          </div>
+          <div id="source-editor" class="editor-surface"></div>
+        </section>
+
+        <section class="pane pane-right">
+          <div class="pass-toggles" id="pass-toggles"></div>
+
+          <div class="tab-bar" id="tab-bar">
+            <button class="tab-button active" data-tab="obfuscated">Obfuscated Code</button>
+            <button class="tab-button" data-tab="diff">AST Diff</button>
+            <button class="tab-button" data-tab="execution">Execution Output</button>
+          </div>
+
+          <div class="tab-panels">
+            <div class="tab-panel active" data-panel="obfuscated">
+              <div id="obfuscated-editor" class="editor-surface"></div>
+            </div>
+            <div class="tab-panel" data-panel="diff">
+              <pre id="ast-diff" class="diff-view"></pre>
+            </div>
+            <div class="tab-panel" data-panel="execution">
+              <pre id="execution-output" class="execution-view"></pre>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="metrics-bar" id="metrics-bar">
+        <span class="metric"><span class="metric-label">Time</span><span class="metric-value" id="metric-time">--</span></span>
+        <span class="metric"><span class="metric-label">Original</span><span class="metric-value" id="metric-original-bytes">--</span></span>
+        <span class="metric"><span class="metric-label">Obfuscated</span><span class="metric-value" id="metric-obfuscated-bytes">--</span></span>
+        <span class="metric"><span class="metric-label">Entropy &Delta;</span><span class="metric-value" id="metric-entropy">--</span></span>
+        <span class="status" id="status-line">Ready</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
