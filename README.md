@@ -166,10 +166,3 @@ code-obfuscator/
       main.ts  obfuscator.ts  presets.ts  ast-diff.ts
       sandbox.ts  sandbox-worker.ts  style.css
       wasm/  obfuscator_engine.js  obfuscator_engine_bg.wasm  (and friends)
-```
-
-## Publishing
-
-Already pushed to GitHub. To deploy a live, clickable demo: after running
-`wasm-pack build` and `npm run build`, deploy `web/dist/` to GitHub Pages,
-Netlify, or Vercel — it is a fully static bundle with no backend to host.
